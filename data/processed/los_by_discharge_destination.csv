@@ -1,0 +1,6 @@
+discharge_group,n,mean_los,observed_days,expected_days,oe,excess_days
+Nursing home / rehab,3061,10.871,33275,23261.82,1.43,10013.18
+Hospice,350,10.506,3677,3201.917,1.148,475.083
+Other,90,6.578,592,592.662,0.999,-0.662
+Home with home health,7526,6.605,49709,50117.611,0.992,-408.611
+Home (self-care),10943,5.02,54934,65012.99,0.845,-10078.99

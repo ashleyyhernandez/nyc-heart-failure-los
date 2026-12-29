@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How this project was built: NYC heart-failure length of stay</title>
+<style>
+  :root {
+    --surface: #ffffff;
+    --page: #f9f9f9;
+    --ink: #191919;
+    --ink2: #5c5c5c;
+    --hair: #e7e7e7;
+    --axis: #c2c2c2;
+    --blue: #257de0;
+    --blue-wash: #eef5fd;
+    --red: #dc3c3d;
+    --red-wash: #fdf0f0;
+    --green: #006c10;
+    --green-wash: #edf7ee;
+    --amber-wash: #fff7e6;
+    --code-bg: #f4f4f4;
+    --radius: 10px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #191919; --page: #0b0b0b; --ink: #efefef; --ink2: #a3a3a3;
+      --hair: #303030; --axis: #474747; --blue: #338ced; --blue-wash: #13243a;
+      --red: #eb6263; --red-wash: #361818; --green: #53c556; --green-wash: #142a16;
+      --amber-wash: #2e2410; --code-bg: #222222; color-scheme: dark;
+    }
+    img.fig { background: #fff; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 16px/1.62 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+  nav.toc {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 32px 18px 32px 24px; font-size: 14px; border-right: 1px solid var(--hair);
+  }
+  nav.toc .brand { font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink2); margin-bottom: 14px; }
+  nav.toc ol { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  nav.toc li { counter-increment: s; margin: 2px 0; }
+  nav.toc a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--ink2); text-decoration: none; }
+  nav.toc a::before { content: counter(s) ". "; color: var(--axis); }
+  nav.toc a:hover { background: var(--surface); color: var(--ink); }
+  main { padding: 40px 48px 120px; min-width: 0; }
+  header.hero { margin-bottom: 36px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  h1 { font-size: 34px; line-height: 1.2; margin: 8px 0 12px; letter-spacing: -.01em; }
+  .lede { font-size: 18px; color: var(--ink2); max-width: 760px; margin: 0; }
+  section { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); padding: 30px 34px; margin: 0 0 22px; }
+  h2 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.005em; }
+  h2 .num { color: var(--axis); font-weight: 600; margin-right: 6px; }
+  .why { color: var(--ink2); margin: 0 0 18px; font-size: 15px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  p, li { max-width: 820px; }
+  a { color: var(--blue); }
+  code { font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 10px 0 16px; }
+  pre code { background: none; padding: 0; font-size: 13px; }
+  .cm { color: var(--ink2); }
+  .callout { border-radius: 8px; padding: 14px 18px; margin: 16px 0; max-width: 860px; }
+  .callout p { margin: 4px 0; }
+  .callout .label { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  .say { background: var(--blue-wash); }
+  .say .label { color: var(--blue); }
+  .apply { background: var(--green-wash); }
+  .apply .label { color: var(--green); }
+  .careful { background: var(--amber-wash); }
+  .careful .label { color: #a16a00; }
+  @media (prefers-color-scheme: dark) { .careful .label { color: #e8b44c; } }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 10px 0 16px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); font-weight: 600; border-bottom: 1px solid var(--axis); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .t-used { background: var(--green-wash); color: var(--green); }
+  .t-filter { background: var(--blue-wash); color: var(--blue); }
+  .t-drop { background: var(--red-wash); color: var(--red); }
+  .t-info { background: var(--code-bg); color: var(--ink2); }
+  .pipeline { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 18px 0 6px; }
+  .step { flex: 1 1 130px; background: var(--page); border: 1px solid var(--hair); border-radius: 8px; padding: 12px; font-size: 13.5px; }
+  .step b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .step .tool { color: var(--blue); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .arrow { align-self: center; color: var(--axis); font-size: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0; }
+  .stat { background: var(--page); border: 1px solid var(--hair); border-radius: 8px; padding: 14px 16px; }
+  .stat .v { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .stat .k { font-size: 13px; color: var(--ink2); margin-top: 4px; }
+  .waterfall .bar { height: 10px; background: var(--blue); border-radius: 0 4px 4px 0; min-width: 2px; }
+  figure { margin: 18px 0 26px; }
+  img.fig { width: 100%; max-width: 860px; border: 1px solid var(--hair); border-radius: 8px; display: block; }
+  figcaption { font-size: 14px; color: var(--ink2); max-width: 860px; margin-top: 8px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { border: 1px solid var(--hair); border-radius: 8px; padding: 14px 16px; background: var(--page); }
+  .card h4 { margin: 0 0 4px; font-size: 15px; }
+  .card p { margin: 0; font-size: 14px; color: var(--ink2); }
+  details { border: 1px solid var(--hair); border-radius: 8px; padding: 10px 14px; margin: 10px 0; background: var(--page); }
+  summary { cursor: pointer; font-weight: 600; }
+  dl.gloss dt { font-weight: 700; margin-top: 12px; }
+  dl.gloss dd { margin: 2px 0 0; color: var(--ink2); max-width: 820px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--hair); }
+    main { padding: 24px 16px 80px; }
+    section { padding: 22px 18px; }
+    .two { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.toc { display: none; } .layout { display: block; }
+    section { break-inside: avoid-page; border: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <div class="brand">Process guide</div>
+  <ol>
+    <li><a href="#big-picture">The big picture</a></li>
+    <li><a href="#data">Meet the data</a></li>
+    <li><a href="#columns">Every column: kept or dropped</a></li>
+    <li><a href="#cleaning">Cleaning</a></li>
+    <li><a href="#cohort">Building the cohort</a></li>
+    <li><a href="#sql">SQL techniques used</a></li>
+    <li><a href="#naive">The naive comparison</a></li>
+    <li><a href="#risk">Risk adjustment</a></li>
+    <li><a href="#model-check">Checking the model</a></li>
+    <li><a href="#uncertainty">Uncertainty and flags</a></li>
+    <li><a href="#drivers">Finding the "why"</a></li>
+    <li><a href="#charts">Charts: what and why</a></li>
+    <li><a href="#findings">Findings and recommendations</a></li>
+    <li><a href="#limits">Limitations</a></li>
+    <li><a href="#interview">Talking about it</a></li>
+    <li><a href="#reuse">Reuse this playbook</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">nyc-heart-failure-los · learning guide</div>
+  <h1>How this project was built, step by step, and why</h1>
+  <p class="lede">This guide records every decision made in the analysis: which columns were dropped, how messy values were fixed, which patients were excluded, how hospitals were compared fairly, and why each chart looks the way it does. Read it to understand the work well enough to explain it and to use the same approach on a new dataset.</p>
+</header>
+
+<!-- 1 ------------------------------------------------------------------ -->
+<section id="big-picture">
+  <h2><span class="num">1</span>The big picture</h2>
+  <p class="why">Start with a question someone would actually pay you to answer, then choose the tools.</p>
+
+  <h3>The question</h3>
+  <p><strong>For adults hospitalized with heart failure at NYC hospitals in 2024, which hospitals keep patients longer than expected once you account for how sick their patients were, and what is driving the extra days?</strong></p>
+  <p>Why this question works: length of stay (LOS) is one of the numbers hospital operations and finance teams track every week. Each extra day costs money and keeps a bed from the next patient. "Than expected" is the important part. A hospital with long stays may simply treat sicker patients, and the analysis has to separate that from a hospital that is actually slower.</p>
+
+  <h3>The pipeline</h3>
+  <div class="pipeline">
+    <div class="step"><span class="tool">Python</span><b>1. Load</b>2.2M rows from CSV into SQLite, unchanged</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="tool">SQL</span><b>2. Clean + filter</b>Fix types, tag exclusions, build the cohort</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="tool">SQL</span><b>3. Naive summary</b>Raw per-hospital averages (the "before" picture)</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="tool">Python</span><b>4. Risk-adjust</b>Model expected LOS, compute observed ÷ expected</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="tool">Python</span><b>5. Explain</b>Split the extra days by discharge destination</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="tool">matplotlib / Tableau</span><b>6. Show</b>Charts, dashboard extracts, write-up</div>
+  </div>
+  <p>Files: <code>src/01_load_raw.py</code> → <code>sql/02_clean_heart_failure.sql</code> → <code>sql/03_hospital_summary.sql</code> → <code>src/04_risk_adjust.py</code> → <code>src/05_figures.py</code>. Every step is a script, so anyone can rerun the whole project from the raw file and get the same numbers. That property is called <em>reproducibility</em>.</p>
+
+  <div class="callout say"><div class="label">How to say it</div>
+    <p>"I split the work into stages. SQL handles the data work, because that's what hospital data teams use. Python handles the statistics. Each stage writes a table the next stage reads, so I can rerun any step without redoing the others."</p></div>
+</section>
+
+<!-- 2 ------------------------------------------------------------------ -->
+<section id="data">
+  <h2><span class="num">2</span>Meet the data</h2>
+  <p class="why">Read the documentation before touching the data. It answers questions you would otherwise guess at.</p>
+  <div class="stats">
+    <div class="stat"><div class="v">2,196,737</div><div class="k">inpatient discharges, all of New York State, 2024</div></div>
+    <div class="stat"><div class="v">33</div><div class="k">columns per row</div></div>
+    <div class="stat"><div class="v">939 MB</div><div class="k">CSV, too big for Excel (it stops at 1,048,576 rows)</div></div>
+    <div class="stat"><div class="v">1 row</div><div class="k">= one hospital stay (not one patient)</div></div>
+  </div>
+  <p><strong>Source:</strong> NYS Department of Health, SPARCS De-Identified Hospital Inpatient Discharges 2024 (Health Data NY). It is public and de-identified, so the full project can be shared.</p>
+  <p><strong>What the documentation told us before we wrote any code:</strong></p>
+  <ul>
+    <li>Length of stay is stored as <em>text</em> because stays of 120 days or more are coded as <code>"120+"</code>.</li>
+    <li>Charges and costs are also stored as text.</li>
+    <li>Costs are <em>estimates</em>: charges × each hospital's audited cost-to-charge ratio, using 2021 ratios for 2024 data.</li>
+    <li>Some facilities are mostly rehab or life-support and the overview lists them by ID. We used that list to exclude them.</li>
+    <li>Some records are "enhanced de-identification", with location redacted. They can't be placed in NYC, so they drop out.</li>
+  </ul>
+  <h3>Why SQLite instead of opening the CSV in pandas or Excel?</h3>
+  <p>Excel would silently cut off half the rows. pandas can read the whole file, but a database lets you filter 2.2M rows down to 25K with a single query, keeps the cleaning logic in readable SQL, and mirrors the work at a hospital, where the data lives in a warehouse (Epic Clarity/Caboodle, SQL Server, Snowflake) and you query it.</p>
+  <pre><code><span class="cm"># src/01_load_raw.py: read in 200,000-row chunks so memory stays small</span>
+for chunk in pd.read_csv(CSV, dtype=str, keep_default_na=False, chunksize=200_000):
+    chunk.columns = [snake(c) for c in chunk.columns]   <span class="cm"># 'APR DRG Code' -> 'apr_drg_code'</span>
+    chunk = chunk.replace({"": None})                    <span class="cm"># blank -> NULL</span>
+    chunk.to_sql("raw_discharges", con, if_exists="append", index=False)</code></pre>
+  <div class="callout apply"><div class="label">Reusable principle</div>
+    <p><strong>Load raw data as-is, all text, then clean in a separate visible step.</strong> If you convert types while loading, values like "120+" quietly become NaN and you never find out. A raw copy lets you always go back and check what the source actually said.</p></div>
+</section>
+
+<!-- 3 ------------------------------------------------------------------ -->
+<section id="columns">
+  <h2><span class="num">3</span>Every column: kept or dropped, and why</h2>
+  <p class="why">A good analyst can justify every column they used and every one they ignored.</p>
+  <p>Legend:
+    <span class="tag t-used">Used</span> in the model or analysis ·
+    <span class="tag t-filter">Filter</span> used to choose rows ·
+    <span class="tag t-info">Context</span> kept for the dashboard but not in the model ·
+    <span class="tag t-drop">Dropped</span></p>
+  <table>
+    <thead><tr><th>Column</th><th>Decision</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>Health Service Area</td><td><span class="tag t-filter">Filter</span></td><td>Keep rows where it equals "New York City". Blank (redacted) rows can't be placed, so they're excluded too.</td></tr>
+      <tr><td>Hospital County</td><td><span class="tag t-info">Context</span></td><td>Borough of the hospital (Kings = Brooklyn, New York = Manhattan, Richmond = Staten Island). Used for grouping and maps in Tableau.</td></tr>
+      <tr><td>Operating Certificate Number</td><td><span class="tag t-drop">Dropped</span></td><td>One certificate can cover several hospital sites (NYC has 37 certificates but 58 facility IDs), so it's the wrong grain for comparing hospitals.</td></tr>
+      <tr><td>Permanent Facility Id</td><td><span class="tag t-used">Used</span></td><td><strong>The hospital key.</strong> Group by the ID, not the name, because names can be spelled differently while IDs don't change.</td></tr>
+      <tr><td>Facility Name</td><td><span class="tag t-info">Context</span></td><td>Human-readable label for charts.</td></tr>
+      <tr><td>Age Group</td><td><span class="tag t-used">Used</span></td><td>Risk-model input. Also used to drop children (0–17).</td></tr>
+      <tr><td>Zip Code (3-digit)</td><td><span class="tag t-drop">Dropped</span></td><td>It's the <em>patient's</em> home area, coarse (3 digits), and partly blank. It could support a future neighborhood or social-needs analysis, but the question here is about hospitals.</td></tr>
+      <tr><td>Gender</td><td><span class="tag t-used">Used</span></td><td>Risk-model input, coded as <code>male</code> = 1/0. One record was "U" (unknown) and is counted as 0, because a category with one patient breaks a model.</td></tr>
+      <tr><td>Race</td><td><span class="tag t-info">Context</span></td><td><strong>Deliberately left out of the model.</strong> Adjusting for race would "expect" different stay lengths by race, which treats a disparity as normal and hides it. It stays in the Tableau extract so equity questions can still be asked.</td></tr>
+      <tr><td>Ethnicity</td><td><span class="tag t-info">Context</span></td><td>Same reasoning as race.</td></tr>
+      <tr><td>Length of Stay</td><td><span class="tag t-used">Used</span></td><td><strong>The outcome.</strong> Text converted to integer; "120+" flagged and excluded (see Cleaning).</td></tr>
+      <tr><td>Type of Admission</td><td><span class="tag t-used">Used</span></td><td>Collapsed to <em>Unplanned</em> (Emergency/Urgent/Trauma) vs <em>Planned/Other</em>, because some categories had only a handful of rows.</td></tr>
+      <tr><td>Patient Disposition</td><td><span class="tag t-filter">Filter</span> <span class="tag t-used">Used</span></td><td>Used two ways: (1) to exclude deaths, transfers and AMA discharges; (2) as the main <em>explanatory</em> variable for the extra days. It is <strong>not</strong> in the risk model (see section 8).</td></tr>
+      <tr><td>Discharge Year</td><td><span class="tag t-drop">Dropped</span></td><td>Always 2024. A column with one value carries no information.</td></tr>
+      <tr><td>CCSR Diagnosis Code / Description</td><td><span class="tag t-drop">Dropped</span></td><td>An alternative way to define heart failure. We used APR-DRG instead (see below). Inside DRG 194 there are only 4 CCSR codes (heart failure, CKD, pleural effusion, other lung).</td></tr>
+      <tr><td>CCSR Procedure Code / Description</td><td><span class="tag t-drop">Dropped</span></td><td>Blank for 47% of heart-failure stays, since most medical admissions have no major procedure. Too sparse to use.</td></tr>
+      <tr><td>APR DRG Code</td><td><span class="tag t-filter">Filter</span></td><td><strong>Defines the cohort:</strong> code 194 = Heart Failure.</td></tr>
+      <tr><td>APR DRG Description</td><td><span class="tag t-drop">Dropped</span></td><td>Duplicates the code.</td></tr>
+      <tr><td>APR MDC Code / Description</td><td><span class="tag t-drop">Dropped</span></td><td>A broader category (05 = circulatory system). Every DRG 194 row has the same value, so it adds nothing.</td></tr>
+      <tr><td>APR Severity of Illness Code</td><td><span class="tag t-used">Used</span></td><td><strong>The most important risk input</strong> (1 = minor … 4 = extreme).</td></tr>
+      <tr><td>APR Severity of Illness Description</td><td><span class="tag t-drop">Dropped</span></td><td>Text version of the code.</td></tr>
+      <tr><td>APR Risk of Mortality</td><td><span class="tag t-used">Used</span></td><td>Risk input. Arrives as text ("Minor"…"Extreme"); converted to 1–4.</td></tr>
+      <tr><td>APR Medical Surgical Description</td><td><span class="tag t-drop">Dropped</span></td><td>All 60,015 DRG 194 rows are "Medical", so it never varies.</td></tr>
+      <tr><td>Payment Typology 1</td><td><span class="tag t-used">Used</span></td><td>Primary payer, a risk input. Collapsed from 10 values to 4: Medicare, Medicaid, Commercial, Other/Self-pay.</td></tr>
+      <tr><td>Payment Typology 2 &amp; 3</td><td><span class="tag t-drop">Dropped</span></td><td>Secondary and tertiary payers: blank 39% and 86% of the time. The primary payer carries the signal.</td></tr>
+      <tr><td>Birth Weight</td><td><span class="tag t-drop">Dropped</span></td><td>Newborns only. Zero values in the heart-failure rows.</td></tr>
+      <tr><td>Emergency Department Indicator</td><td><span class="tag t-info">Context</span></td><td>Kept as <code>ed_admit</code> but not modeled, because it overlaps heavily with admission type (93% Y).</td></tr>
+      <tr><td>Total Charges</td><td><span class="tag t-info">Context</span></td><td>Kept only to <em>show</em> why charges are misleading. Charges are list prices, and the markup over cost differs more than 10-fold between hospitals (chart 5).</td></tr>
+      <tr><td>Total Costs</td><td><span class="tag t-used">Used</span></td><td>Second outcome (cost per stay), and used to turn extra days into dollars.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Why define heart failure with APR-DRG 194 and not the CCSR code?</h3>
+  <div class="two">
+    <div class="card"><h4>APR-DRG 194 (chosen)</h4><p>The grouping hospitals and payers use for billing and benchmarking. It comes with the matching severity and mortality scores, which our risk adjustment needs. 60,015 stays statewide.</p></div>
+    <div class="card"><h4>CCSR CIR019</h4><p>Based on the principal diagnosis only. 9,575 CIR019 stays fall into <em>other</em> DRGs (pacemakers, ventilation, and so on), which are procedure-driven stays with very different lengths. Mixing them in makes comparisons unfair.</p></div>
+  </div>
+  <div class="callout apply"><div class="label">Reusable principle</div>
+    <p>To drop a column you need one of a few reasons: <strong>constant</strong> (one value), <strong>redundant</strong> (a code and its text description), <strong>too sparse</strong> (mostly blank), <strong>wrong grain</strong> (certificate vs facility), <strong>out of scope</strong>, or <strong>ethically inappropriate</strong> for the purpose (race in a risk model). Write the reason down, as in the table above.</p></div>
+</section>
+
+<!-- 4 ------------------------------------------------------------------ -->
+<section id="cleaning">
+  <h2><span class="num">4</span>Cleaning: what was messy and how it was fixed</h2>
+  <p class="why">Profile first (count the weird values), then fix. Never fix something you haven't counted.</p>
+  <h3>Step 1: profile</h3>
+  <p>Before writing any cleaning code we ran <code>GROUP BY</code> counts on every column we planned to use. That's how we found the problems below.</p>
+  <pre><code><span class="cm">-- e.g. which length-of-stay values aren't plain integers?</span>
+SELECT length_of_stay FROM raw_discharges
+WHERE CAST(length_of_stay AS INTEGER) || '' &lt;&gt; length_of_stay
+GROUP BY 1;            <span class="cm">-- returns only: '120+'</span></code></pre>
+
+  <h3>Step 2: fix</h3>
+  <table>
+    <thead><tr><th>Problem</th><th>Fix</th><th>Why this fix</th></tr></thead>
+    <tbody>
+      <tr><td>LOS is text; long stays coded <code>"120+"</code></td><td>Cast to integer; <code>"120+"</code> → NULL plus a <code>los_capped</code> flag; those 8 stays are excluded</td><td>We don't know whether "120+" means 120 or 300 days. Any number we filled in would be made up, and with only 8 stays, excluding them costs almost nothing.</td></tr>
+      <tr><td>Charges and costs stored as text</td><td><code>CAST(... AS REAL)</code></td><td>You can't average text.</td></tr>
+      <tr><td>Risk of mortality is a word</td><td><code>CASE</code> mapping Minor→1 … Extreme→4</td><td>The categories have a natural order.</td></tr>
+      <tr><td>10 payer categories, some tiny</td><td>Collapsed to 4 groups</td><td>Categories with 27 or 117 rows give unstable model estimates. Group by what makes sense in the business: who actually pays.</td></tr>
+      <tr><td>6 admission types, some tiny (Newborn = 1)</td><td>Unplanned vs Planned/Other</td><td>Same reason.</td></tr>
+      <tr><td>Sex "U" (1 record)</td><td>Model uses <code>male</code> = 1/0</td><td>This actually crashed the cross-validation: a fold containing the only "U" couldn't be predicted. One patient doesn't justify its own category.</td></tr>
+      <tr><td>Empty strings</td><td>Converted to NULL at load</td><td>SQL treats <code>''</code> as a real value. NULL means "missing", which is what we want.</td></tr>
+    </tbody>
+  </table>
+  <pre><code><span class="cm">-- sql/02_clean_heart_failure.sql (excerpt)</span>
+CASE WHEN length_of_stay = '120+' THEN NULL
+     ELSE CAST(length_of_stay AS INTEGER) END        AS los_days,
+length_of_stay = '120+'                              AS los_capped,
+CASE
+    WHEN payment_typology_1 = 'Medicare' THEN 'Medicare'
+    WHEN payment_typology_1 = 'Medicaid' THEN 'Medicaid'
+    WHEN payment_typology_1 IN ('Private Health Insurance',
+                                'Blue Cross/Blue Shield',
+                                'Managed Care, Unspecified') THEN 'Commercial'
+    ELSE 'Other/Self-pay'
+END                                                  AS payer,</code></pre>
+  <div class="callout say"><div class="label">How to say it</div>
+    <p>"I profiled every column before cleaning. Length of stay was text because long stays were top-coded as '120+'. I flagged those rather than guessing a number, and since there were only 8, I excluded them and documented it."</p></div>
+</section>
+
+<!-- 5 ------------------------------------------------------------------ -->
+<section id="cohort">
+  <h2><span class="num">5</span>Building the cohort (who's in, who's out)</h2>
+  <p class="why">The cohort definition is the most important decision in the project. Changing it changes every number downstream.</p>
+  <table class="waterfall">
+    <thead><tr><th>Step</th><th class="num">Removed</th><th class="num">Remaining</th><th style="width:30%"></th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>All 2024 NYS discharges</td><td class="num">–</td><td class="num">2,196,737</td><td></td><td>Starting point</td></tr>
+      <tr><td>Heart failure (APR-DRG 194)</td><td class="num">–</td><td class="num">60,015</td><td><div class="bar" style="width:100%"></div></td><td>Our condition</td></tr>
+      <tr><td>Hospital outside NYC / redacted</td><td class="num">34,955</td><td class="num">25,060</td><td><div class="bar" style="width:41.8%"></div></td><td>The question is about NYC</td></tr>
+      <tr><td>Rehab / palliative facility</td><td class="num">197</td><td class="num">24,863</td><td><div class="bar" style="width:41.4%"></div></td><td>Not comparable to acute hospitals (state's own list, plus Calvary's second ID)</td></tr>
+      <tr><td>Pediatric (0–17)</td><td class="num">20</td><td class="num">24,843</td><td><div class="bar" style="width:41.4%"></div></td><td>Pediatric heart failure is clinically different</td></tr>
+      <tr><td>Died, transferred, or left AMA</td><td class="num">2,865</td><td class="num">21,978</td><td><div class="bar" style="width:36.6%"></div></td><td>The stay ended for a reason other than finishing treatment</td></tr>
+      <tr><td>Stay 120+ days</td><td class="num">8</td><td class="num"><strong>21,970</strong></td><td><div class="bar" style="width:36.6%"></div></td><td>Exact length unknown</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Final cohort: 21,970 stays at 48 hospitals.</strong> 47 hospitals have at least 50 stays and get a rating.</p>
+
+  <h3>Why exclude deaths, transfers and AMA?</h3>
+  <p>A patient who dies on day 2, is transferred to another hospital on day 1, or leaves against medical advice has a short stay, but not because the hospital was efficient. Leaving them in would make hospitals with more deaths or transfers <em>look</em> faster. This is standard practice in LOS benchmarking.</p>
+
+  <h3>A catch worth knowing: Calvary Hospital</h3>
+  <p>The first model run showed "Calvary Hospital Inc" with an average stay of 57 days. Calvary is a palliative-care hospital. The state's list excluded ID 10223, but Calvary also appears under ID 1175. We excluded both and wrote down why in the SQL. Removing them also changed a model coefficient: planned admissions had looked much longer than they are, because Calvary's long palliative admissions were mostly "planned".</p>
+  <div class="callout apply"><div class="label">Reusable principle</div>
+    <p><strong>Look at the extremes before you trust the averages.</strong> Sort by the most extreme values and ask whether each one makes sense. Outliers often turn out to be a definition problem, like a specialty hospital, a duplicate ID, or a test record.</p></div>
+  <p>In SQL, each row gets a single <code>exclusion_reason</code>, the first rule it fails, so the whole cohort definition lives in one <code>CASE</code> statement:</p>
+  <pre><code>CASE
+    WHEN COALESCE(health_service_area,'') &lt;&gt; 'New York City' THEN '1 Hospital outside NYC'
+    WHEN facility_id IN (340, 775, ..., 10223, 1175)          THEN '2 Rehab / palliative facility'
+    WHEN age_group = '0-17'                                   THEN '3 Pediatric patient'
+    WHEN patient_disposition IN ('Expired','Short-term Hospital',
+                                 'Left Against Medical Advice') THEN '4 Died / transferred / AMA'
+    WHEN los_capped = 1                                       THEN '5 Stay of 120+ days'
+    ...
+END AS exclusion_reason          <span class="cm">-- NULL = in the cohort</span></code></pre>
+</section>
+
+<!-- 6 ------------------------------------------------------------------ -->
+<section id="sql">
+  <h2><span class="num">6</span>SQL techniques used (and where)</h2>
+  <p class="why">The specific skills interviewers ask about.</p>
+  <table>
+    <thead><tr><th>Technique</th><th>Where</th><th>What it does here</th></tr></thead>
+    <tbody>
+      <tr><td><code>CAST</code></td><td>02_clean</td><td>Text → integer or real</td></tr>
+      <tr><td><code>CASE WHEN</code></td><td>02_clean</td><td>Recoding (payer, mortality risk) and tagging exclusion reasons</td></tr>
+      <tr><td><code>COALESCE</code></td><td>02_clean</td><td>Treat NULL area as "not NYC" instead of letting NULL slip through the filter</td></tr>
+      <tr><td><code>CREATE TABLE AS SELECT</code></td><td>all</td><td>Save each stage as its own table</td></tr>
+      <tr><td>CTE (<code>WITH ... AS</code>)</td><td>02, 03</td><td>Break a query into named, readable steps</td></tr>
+      <tr><td><code>GROUP BY</code> + aggregates</td><td>03_summary</td><td>Per-hospital count, mean LOS, mean cost</td></tr>
+      <tr><td><code>AVG(condition)</code></td><td>03_summary</td><td>Shortcut: the average of a TRUE/FALSE (1/0) expression is a percentage, e.g. <code>AVG(soi &gt;= 3)</code> = % severe</td></tr>
+      <tr><td>Window: <code>SUM() OVER (ORDER BY ...)</code></td><td>02 cohort_flow</td><td>Running total of rows removed → the waterfall</td></tr>
+      <tr><td>Window: <code>SUM() OVER ()</code></td><td>03_summary</td><td>Each hospital's share of citywide volume</td></tr>
+      <tr><td>Window: <code>RANK() OVER</code></td><td>03_summary</td><td>Rank hospitals by raw LOS</td></tr>
+      <tr><td><code>CROSS JOIN</code> to a 1-row CTE</td><td>03_summary</td><td>Attach the citywide average to every hospital row</td></tr>
+      <tr><td><code>CREATE INDEX</code></td><td>02_clean</td><td>Speed up per-hospital queries</td></tr>
+    </tbody>
+  </table>
+  <pre><code><span class="cm">-- sql/03_hospital_summary.sql (excerpt)</span>
+WITH per_hospital AS (
+    SELECT facility_id, facility_name,
+           COUNT(*)              AS n_stays,
+           AVG(los_days)         AS mean_los,
+           AVG(soi &gt;= 3)         AS pct_major_extreme_soi
+    FROM hf_cohort
+    GROUP BY facility_id, facility_name
+),
+city AS (SELECT AVG(los_days) AS city_mean_los FROM hf_cohort)
+SELECT p.*,
+       p.mean_los - c.city_mean_los             AS los_diff_vs_city,
+       p.n_stays * 1.0 / SUM(p.n_stays) OVER () AS share_of_city_volume,
+       RANK() OVER (ORDER BY p.mean_los DESC)   AS rank_raw_los
+FROM per_hospital p CROSS JOIN city c;</code></pre>
+</section>
+
+<!-- 7 ------------------------------------------------------------------ -->
+<section id="naive">
+  <h2><span class="num">7</span>The naive comparison, and why it isn't enough</h2>
+  <p class="why">Always build the simple version first. It's your baseline, and the gap between it and the adjusted version is part of your story.</p>
+  <p>The simplest approach is to rank hospitals by average length of stay. The problem is that hospitals see different patients. One finding from the data:</p>
+  <div class="stats">
+    <div class="stat"><div class="v">r = −0.005</div><div class="k">correlation between a hospital's raw average LOS and its share of severe patients</div></div>
+    <div class="stat"><div class="v">5 places</div><div class="k">median change in a hospital's rank after adjusting (max: 15 places)</div></div>
+  </div>
+  <p>Raw LOS ignores case mix, so a ranking built on it is partly measuring <em>who walks in the door</em>. Risk adjustment fixes that.</p>
+</section>
+
+<!-- 8 ------------------------------------------------------------------ -->
+<section id="risk">
+  <h2><span class="num">8</span>Risk adjustment: comparing hospitals fairly</h2>
+  <p class="why">This is the core statistical idea of the project. It's the same approach CMS and hospital quality teams use.</p>
+
+  <h3>The idea in plain English</h3>
+  <ol>
+    <li>Build a model that predicts each patient's length of stay <strong>from the patient only</strong>: how sick they are, their age, sex, insurance, and whether the admission was planned. <strong>The hospital is not in the model.</strong></li>
+    <li>The model's prediction is how long the patient would stay at an <em>average NYC hospital</em>. That's their <strong>expected</strong> LOS.</li>
+    <li>For each hospital, add up the actual days and the expected days for its patients.</li>
+    <li><strong>O/E ratio = observed ÷ expected.</strong> 1.20 means stays are 20% longer than expected for that hospital's patients. 0.80 means 20% shorter.</li>
+  </ol>
+  <p>This is called <strong>indirect standardization</strong>. Hospital-acquired infection reports (SIR), CMS mortality ratings and Vizient benchmarks all follow the same logic.</p>
+
+  <h3>Why a Poisson model?</h3>
+  <div class="two">
+    <div class="card"><h4>LOS is a count of days</h4><p>Always a whole number ≥ 1, and right-skewed: most stays are 3–7 days with a long tail. Ordinary linear regression assumes a symmetric bell curve and can even predict negative days. Poisson regression is built for counts.</p></div>
+    <div class="card"><h4>A useful property</h4><p>With a log link, Poisson's predicted values add up exactly to the observed total. So the city as a whole has O/E = 1.00 by construction, and every hospital is measured against the true city average.</p></div>
+  </div>
+  <pre><code><span class="cm"># src/04_risk_adjust.py</span>
+CASE_MIX = "C(soi) + C(rom) + C(age_group) + male + C(payer) + C(admit_type)"
+los_model = smf.glm(f"los_days ~ {CASE_MIX}", df,
+                    family=sm.families.Poisson()).fit()
+df["exp_los"] = los_model.predict(df)            <span class="cm"># expected LOS per patient</span>
+
+oe = df.groupby("facility_id").apply(
+        lambda g: g.los_days.sum() / g.exp_los.sum())</code></pre>
+  <p><code>C(...)</code> tells the model to treat a variable as <em>categories</em>, not a number. Severity 4 isn't "twice" severity 2, so each level gets its own effect.</p>
+
+  <h3>What the model learned</h3>
+  <p>Poisson coefficients are easiest to read as <strong>rate ratios</strong>: how much a factor multiplies expected LOS compared with the reference group.</p>
+  <table>
+    <thead><tr><th>Factor (vs reference)</th><th class="num">Rate ratio</th><th>Plain English</th></tr></thead>
+    <tbody>
+      <tr><td>Severity 2 – moderate (vs 1 minor)</td><td class="num">1.22×</td><td>22% longer</td></tr>
+      <tr><td>Severity 3 – major</td><td class="num">1.61×</td><td>61% longer</td></tr>
+      <tr><td>Severity 4 – extreme</td><td class="num">2.70×</td><td><strong>Almost 3× as long.</strong> The biggest driver.</td></tr>
+      <tr><td>Mortality risk 3 – major (vs 1)</td><td class="num">1.30×</td><td>On top of severity</td></tr>
+      <tr><td>Mortality risk 4 – extreme</td><td class="num">1.50×</td><td></td></tr>
+      <tr><td>Medicaid (vs commercial)</td><td class="num">1.09×</td><td>Small but real. Payer can stand in for social factors.</td></tr>
+      <tr><td>Medicare (vs commercial)</td><td class="num">1.07×</td><td></td></tr>
+      <tr><td>Unplanned admission (vs planned)</td><td class="num">0.83×</td><td>Planned heart-failure admissions tend to be longer, often for an advanced workup</td></tr>
+      <tr><td>Age group, sex</td><td class="num">≈1.0</td><td>Not significant once severity is known. Severity already captures most of it.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Why these inputs and not others?</h3>
+  <table>
+    <thead><tr><th>Variable</th><th>In model?</th><th>Reasoning</th></tr></thead>
+    <tbody>
+      <tr><td>Severity, mortality risk, age, sex</td><td><span class="tag t-used">Yes</span></td><td>Patient traits the hospital doesn't control</td></tr>
+      <tr><td>Payer</td><td><span class="tag t-used">Yes</span></td><td>A judgment call. It partly proxies social needs that lengthen stays. Including it is gentler on safety-net hospitals. Mentioned in limitations.</td></tr>
+      <tr><td>Admission type</td><td><span class="tag t-used">Yes</span></td><td>Planned and emergency heart-failure stays are different kinds of stays</td></tr>
+      <tr><td>Race / ethnicity</td><td><span class="tag t-drop">No</span></td><td>Adjusting would build disparities into the "expected" value</td></tr>
+      <tr><td>Discharge destination</td><td><span class="tag t-drop">No</span></td><td>Happens <em>after</em> the stay and is partly under the hospital's control (discharge planning). Adjusting for it would hide the very thing we want to find. It's used to <em>explain</em> results instead.</td></tr>
+      <tr><td>Hospital</td><td><span class="tag t-drop">No</span></td><td>The whole point. Expected LOS must be hospital-neutral.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Cost: same idea, different model</h3>
+  <p>Cost per stay is continuous, positive and very right-skewed, so it uses a <strong>Gamma GLM with a log link</strong>, the standard choice for healthcare costs. Gamma doesn't automatically match totals the way Poisson does, so expected costs are rescaled to make the city O/E equal 1.</p>
+  <div class="callout say"><div class="label">How to say it</div>
+    <p>"I used indirect standardization. A Poisson model predicts each patient's expected stay from case mix alone, with the hospital left out. Then each hospital's observed-to-expected ratio tells you whether it's slower or faster than average for the patients it actually sees."</p></div>
+</section>
+
+<!-- 9 ------------------------------------------------------------------ -->
+<section id="model-check">
+  <h2><span class="num">9</span>Checking the model</h2>
+  <p class="why">A model you haven't tested is just an opinion. These checks prove it does something.</p>
+  <div class="stats">
+    <div class="stat"><div class="v">3.50 days</div><div class="k">average error with the model (5-fold cross-validation)</div></div>
+    <div class="stat"><div class="v">3.88 days</div><div class="k">average error guessing the city mean for everyone</div></div>
+    <div class="stat"><div class="v">R² 0.15</div><div class="k">share of patient-level variation explained</div></div>
+    <div class="stat"><div class="v">φ = 4.4</div><div class="k">overdispersion: variance is 4.4× what Poisson assumes</div></div>
+  </div>
+  <h3>Cross-validation</h3>
+  <p>Split the data into 5 parts, train on 4, test on the 5th, and rotate through all five. This measures how well the model predicts patients it <em>hasn't seen</em>. The model beats a "just guess the average" baseline by about 10%.</p>
+  <h3>Is R² = 0.15 bad?</h3>
+  <p>No, and it's worth being ready to explain why. Billing data can't see things like frailty, home support or a nursing-home bed opening up, so individual stays are hard to predict. Published LOS models built on administrative data usually land in a similar range. The model's job isn't to predict one patient perfectly. It has to remove the <em>systematic</em> case-mix differences between hospitals, and it does: averaged over hundreds of patients per hospital, the individual errors cancel out.</p>
+  <h3>Overdispersion and why it matters</h3>
+  <p>Poisson assumes variance = mean. Real LOS varies much more (φ = 4.4). Poisson's standard confidence intervals would therefore be too narrow and would flag too many hospitals. That's why the next step uses the <strong>bootstrap</strong>, which makes no such assumption.</p>
+</section>
+
+<!-- 10 ----------------------------------------------------------------- -->
+<section id="uncertainty">
+  <h2><span class="num">10</span>Uncertainty: when is a difference real?</h2>
+  <p class="why">A hospital with 60 patients can land at O/E 1.15 by luck. You need error bars before you call anyone out.</p>
+  <h3>Bootstrap confidence intervals</h3>
+  <p>For each hospital, resample its patients <em>with replacement</em> 2,000 times, recompute O/E each time, and take the middle 95% of those 2,000 values. That range is the 95% confidence interval.</p>
+  <pre><code>idx = RNG.integers(0, n, size=(2_000, n))          <span class="cm"># 2,000 resamples at once</span>
+ratios = obs[idx].sum(axis=1) / exp[idx].sum(axis=1)
+lo, hi = np.percentile(ratios, [2.5, 97.5])</code></pre>
+  <h3>The flag rule</h3>
+  <ul>
+    <li><strong>Longer than expected:</strong> the whole CI is above 1.0 → <strong>14 hospitals</strong></li>
+    <li><strong>Shorter than expected:</strong> the whole CI is below 1.0 → <strong>20 hospitals</strong></li>
+    <li><strong>As expected:</strong> the CI crosses 1.0 → <strong>13 hospitals</strong></li>
+    <li><strong>Too few to rate:</strong> fewer than 50 stays → 1 hospital (shown but not judged)</li>
+  </ul>
+  <div class="callout careful"><div class="label">Be careful</div>
+    <p>"As expected" doesn't mean "proven average". It means we can't tell the difference from noise. Mount Sinai West has O/E 1.11, but with 277 patients its interval still includes 1.0.</p></div>
+</section>
+
+<!-- 11 ----------------------------------------------------------------- -->
+<section id="drivers">
+  <h2><span class="num">11</span>Finding the "why": where do the extra days come from?</h2>
+  <p class="why">A ranking says <em>who</em>. A manager needs to know <em>what to fix</em>. This step turns the analysis into a recommendation.</p>
+  <p>Discharge destination was kept <em>out</em> of the model so it could be used here. For every hospital we split the extra days (observed − expected) by where patients went after leaving:</p>
+  <table>
+    <thead><tr><th>Discharge destination</th><th class="num">Stays</th><th class="num">Avg LOS</th><th class="num">O/E</th></tr></thead>
+    <tbody>
+      <tr><td>Nursing home / rehab</td><td class="num">3,061</td><td class="num">10.9</td><td class="num"><strong>1.43</strong></td></tr>
+      <tr><td>Hospice</td><td class="num">350</td><td class="num">10.5</td><td class="num">1.15</td></tr>
+      <tr><td>Home with home health</td><td class="num">7,526</td><td class="num">6.6</td><td class="num">0.99</td></tr>
+      <tr><td>Home (self-care)</td><td class="num">10,943</td><td class="num">5.0</td><td class="num">0.84</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Key result:</strong> at the 14 "longer than expected" hospitals, patients going to a nursing home or rehab are <strong>14% of stays but about 60% of the extra bed-days</strong> (≈5,900 of 9,879). That pattern points to <em>post-acute placement delays</em>: patients who are medically ready to leave but waiting for a nursing-home bed, insurance approval, or paperwork.</p>
+  <p><strong>The exception is Bellevue</strong>, the hospital with the highest O/E (1.58). Most of its extra days come from patients going <em>home</em>. That points to something different, possibly the social complexity of a safety-net population (housing, insurance, follow-up access). It's a hypothesis to investigate, not a conclusion. Good analysis points out the exceptions too.</p>
+  <div class="callout apply"><div class="label">Reusable principle</div>
+    <p><strong>Decompose the gap.</strong> Once you know a number is too high, split it by a dimension someone can act on (destination, unit, shift, payer, day of week). Then the finding has an owner.</p></div>
+</section>
+
+<!-- 12 ----------------------------------------------------------------- -->
+<section id="charts">
+  <h2><span class="num">12</span>The charts: what each one does and why it looks that way</h2>
+  <p class="why">Pick the chart by the job the data has to do, and choose colors last.</p>
+
+  <h3>Design rules applied to every chart</h3>
+  <ul>
+    <li><strong>The title states the finding</strong> ("60% of the extra days come from…"), not just the topic ("Excess days by hospital"). A busy manager may read only the title.</li>
+    <li><strong>Colors have one job each:</strong> red = longer than expected, blue = shorter, gray = no clear difference. Red/blue is a <em>diverging</em> pair, two opposite directions with neutral gray in the middle.</li>
+    <li><strong>Colorblind-checked:</strong> the palette was run through a validator that simulates color-vision deficiency, and it passed. A legend and labels also carry the meaning, so nothing depends on color alone.</li>
+    <li><strong>Quiet chrome:</strong> light gridlines, no box borders, gray axis text. The data is the loudest thing on the page.</li>
+    <li><strong>Reference lines are dashed and labeled</strong> ("Expected (1.0)").</li>
+    <li><strong>Every chart has a source line</strong>, so it still makes sense when someone copies it into a slide.</li>
+  </ul>
+
+  <figure>
+    <img class="fig" src="../outputs/figures/01_risk_adjusted_los_by_hospital.png" alt="Dot-and-interval chart of observed-to-expected length of stay for 47 NYC hospitals, sorted from Bellevue at 1.58 down to Lincoln at 0.64, colored red, gray or blue by rating.">
+    <figcaption><strong>1. Caterpillar plot (dot + confidence interval).</strong> <em>Job:</em> compare 47 hospitals on one measure <em>and show uncertainty</em>. <em>Why this form:</em> a bar chart would hide the error bars and suggest false precision. Dots with interval lines show both the estimate and how sure we are. Sorted so the ranking reads top to bottom, with horizontal layout so the long hospital names fit. <em>Rejected:</em> a table (can't see the pattern) or a map (location isn't the point).</figcaption>
+  </figure>
+
+  <figure>
+    <img class="fig" src="../outputs/figures/02_los_by_discharge_destination.png" alt="Horizontal bars diverging from 1.0: nursing home or rehab 1.43, hospice 1.15, home with home health 0.99, home self-care 0.84.">
+    <figcaption><strong>2. Diverging bar chart from 1.0.</strong> <em>Job:</em> show which groups are above or below expected. <em>Why this form:</em> bars start at 1.0 (expected), not 0, because the story is the distance from expected. The group sizes (n) are printed so nobody over-reads a small group. <em>Rejected:</em> bars from 0, where every bar would look about the same height.</figcaption>
+  </figure>
+
+  <figure>
+    <img class="fig" src="../outputs/figures/03_excess_days_snf_vs_other.png" alt="Paired horizontal bars for the 14 longer-than-expected hospitals, comparing excess bed-days from nursing home or rehab patients against all other patients.">
+    <figcaption><strong>3. Paired (grouped) bars.</strong> <em>Job:</em> compare two parts of each hospital's extra days. <em>Why this form:</em> side-by-side bars share a baseline, so both parts are easy to compare. A stacked bar would make the second segment hard to read. Two series get a legend plus direct names. Orange and blue are a validated, colorblind-safe pair. <em>Shows the exception</em> (Bellevue) honestly instead of hiding it.</figcaption>
+  </figure>
+
+  <figure>
+    <img class="fig" src="../outputs/figures/04_funnel_plot.png" alt="Funnel plot of observed-to-expected ratio versus expected bed-days, with 95% and 99.8% control limits narrowing as hospital size increases.">
+    <figcaption><strong>4. Funnel plot.</strong> <em>Job:</em> show that the variation is real and not just small-hospital noise. <em>Why this form:</em> it's a standard chart in hospital quality reporting. Small hospitals bounce around by chance, so the limits are wide on the left and narrow on the right. Points outside the funnel are real outliers. Using it signals that you know the field's own methods.</figcaption>
+  </figure>
+
+  <figure>
+    <img class="fig" src="../outputs/figures/05_charge_to_cost_ratio.png" alt="Lollipop chart of total charges divided by estimated cost for 47 hospitals, ranging from 0.6 to 6.5.">
+    <figcaption><strong>5. Lollipop chart.</strong> <em>Job:</em> justify a methods choice (using cost rather than charges). <em>Why this form:</em> it has the clarity of a bar chart with less ink, which helps with 47 rows. Only the two extremes are labeled. Charges run from 0.6× to 6.5× cost depending on the hospital, so comparing charges would mostly measure pricing policy.</figcaption>
+  </figure>
+
+  <div class="callout apply"><div class="label">Quick chart-choice cheat sheet</div>
+    <p><strong>Compare many items on one number</strong> → sorted horizontal bars, or dots if there's uncertainty. <strong>Change over time</strong> → line. <strong>Above/below a benchmark</strong> → diverging bars from the benchmark. <strong>Parts of a whole, few parts</strong> → stacked bar. <strong>Relationship between two numbers</strong> → scatter. <strong>One headline number</strong> → a big stat tile, not a chart. <strong>Never</strong> use two y-axes, rainbows, 3D, or pie charts with many slices.</p></div>
+</section>
+
+<!-- 13 ----------------------------------------------------------------- -->
+<section id="findings">
+  <h2><span class="num">13</span>Findings and recommendations</h2>
+  <p class="why">An analysis is finished when someone can act on it.</p>
+  <div class="stats">
+    <div class="stat"><div class="v">14 of 47</div><div class="k">hospitals keep heart-failure patients longer than their case mix predicts</div></div>
+    <div class="stat"><div class="v">9,879</div><div class="k">extra bed-days at those 14 hospitals in 2024 (≈27 beds occupied year-round)</div></div>
+    <div class="stat"><div class="v">≈60%</div><div class="k">of those extra days come from patients waiting on nursing home / rehab</div></div>
+    <div class="stat"><div class="v">0.64–1.58</div><div class="k">range of O/E across hospitals: about a 2.5× spread</div></div>
+  </div>
+  <ol>
+    <li><strong>Large, real variation.</strong> After adjusting for case mix, the slowest hospital (Bellevue, 1.58) keeps patients about 2.5× longer relative to expected than the fastest (Lincoln, 0.64). The funnel plot shows this is far more than chance.</li>
+    <li><strong>Post-acute placement is the main lever.</strong> Patients discharged to nursing homes or rehab stay 43% longer than expected citywide and account for about 60% of the extra days at the flagged hospitals.</li>
+    <li><strong>Brooklyn stands out:</strong> 6 of the 14 flagged hospitals are in Kings County, which suggests a borough-level post-acute capacity question worth investigating.</li>
+    <li><strong>Long stays ≠ expensive stays.</strong> LOS O/E and cost O/E are only weakly related (r = 0.26), so reducing days and reducing cost need separate plans.</li>
+  </ol>
+  <h3>What a hospital should do</h3>
+  <ul>
+    <li><strong>Start nursing-home referrals on day 1–2</strong> for heart-failure patients likely to need one, instead of at medical clearance.</li>
+    <li><strong>Track "medically ready but waiting" days</strong> as their own metric, so the delay is visible.</li>
+    <li><strong>Formal partnerships with preferred nursing homes</strong> (bed-hold or rapid-acceptance agreements).</li>
+    <li><strong>Learn from peers:</strong> NYP-Queens and Maimonides Midwood send a similar or larger share of patients to nursing homes and still come in shorter than expected.</li>
+  </ul>
+  <p>Dollar figure: at each hospital's average cost per day, the extra days are worth about <strong>$41M</strong> (about $25M from the nursing-home group). Treat this as an <em>upper bound</em>, because the last days of a stay cost less than the average day. Present it as "up to", not as savings.</p>
+</section>
+
+<!-- 14 ----------------------------------------------------------------- -->
+<section id="limits">
+  <h2><span class="num">14</span>Limitations (say these before someone else does)</h2>
+  <p class="why">Naming the weaknesses yourself shows judgment.</p>
+  <ul>
+    <li><strong>Billing data, not charts.</strong> No vitals, ejection fraction, labs or frailty scores. APR severity is a good but imperfect summary.</li>
+    <li><strong>Unmeasured social factors.</strong> Housing, caregiver support and language aren't in the data. Safety-net hospitals may look slower partly because of this.</li>
+    <li><strong>Payer adjustment is a judgment call.</strong> Leaving it out would push safety-net hospitals higher.</li>
+    <li><strong>Costs are estimated</strong> from 2021 cost-to-charge ratios. One hospital (BronxCare) shows charges below cost, which suggests a ratio quirk, so treat cost results with care.</li>
+    <li><strong>One year, one condition.</strong> Results may not hold for other years or diagnoses.</li>
+    <li><strong>No readmission data.</strong> A short stay isn't automatically good if patients come back. The de-identified file can't link visits.</li>
+    <li><strong>Hospital-level patterns are not patient-level causes.</strong> "Placement delays" is the most likely explanation, not a proven one.</li>
+  </ul>
+</section>
+
+<!-- 15 ----------------------------------------------------------------- -->
+<section id="interview">
+  <h2><span class="num">15</span>Talking about it</h2>
+  <p class="why">Practice these out loud.</p>
+  <div class="callout say"><div class="label">30-second version</div>
+    <p>"I analyzed 2.2 million 2024 New York hospital discharges to find which NYC hospitals keep heart-failure patients longer than they should. I cleaned and filtered the data in SQL, then built a Poisson risk-adjustment model so hospitals are compared on the patients they actually treat. Fourteen of 47 hospitals came out significantly longer than expected, and about 60% of their extra bed-days came from patients waiting to go to nursing homes. So the fix is earlier discharge planning, not faster clinical care."</p></div>
+  <details><summary>"Why not just compare average length of stay?"</summary>
+    <p>Because hospitals treat different patients. Raw LOS had basically zero correlation with how severe a hospital's patients were, and adjusting moved hospitals a median of 5 places in the ranking.</p></details>
+  <details><summary>"Your R² is only 0.15. Isn't that bad?"</summary>
+    <p>Individual stays are hard to predict from billing data, and that's typical for LOS models built on administrative data. The goal is to remove systematic case-mix differences between hospitals, and with hundreds of patients per hospital the individual errors average out. Cross-validated error was about 10% better than a no-model baseline.</p></details>
+  <details><summary>"How do you know the differences aren't just noise?"</summary>
+    <p>Bootstrap confidence intervals with 2,000 resamples per hospital. I only flagged a hospital if its whole interval was above or below 1, and I required at least 50 stays. The funnel plot shows the same thing visually.</p></details>
+  <details><summary>"Why did you leave race out of the model?"</summary>
+    <p>Including race would set a different "expected" stay by race, which treats a disparity as normal and hides it. I kept race in the dataset so equity questions can be analyzed separately.</p></details>
+  <details><summary>"Why not adjust for discharge destination too?"</summary>
+    <p>It happens after admission and is partly the hospital's doing, through discharge planning. Adjusting for it would erase the signal I was looking for, so I used it to explain the results instead.</p></details>
+  <details><summary>"What would you do with more time or data?"</summary>
+    <p>Add readmissions to check that shorter stays aren't causing returns, use a multilevel model to shrink small-hospital estimates, add more years to see trends, and bring in neighborhood social-vulnerability data by zip code.</p></details>
+</section>
+
+<!-- 16 ----------------------------------------------------------------- -->
+<section id="reuse">
+  <h2><span class="num">16</span>Reuse this playbook on any dataset</h2>
+  <p class="why">The same eight steps work for ER wait times, no-show rates, readmissions, or sales by store.</p>
+  <ol>
+    <li><strong>Write the question</strong> as "which [units] have more/less [outcome] than expected, and why?"</li>
+    <li><strong>Read the documentation</strong> before the data. List the quirks.</li>
+    <li><strong>Load raw, clean separately.</strong> Profile every column with <code>GROUP BY</code> counts.</li>
+    <li><strong>Define the cohort</strong> with written exclusion rules and a waterfall table.</li>
+    <li><strong>Build the naive version</strong> as a baseline.</li>
+    <li><strong>Adjust for what the unit doesn't control</strong>, and don't adjust for what it does. Pick the model by outcome type: counts → Poisson; costs → Gamma; yes/no (readmitted?) → logistic regression; times (wait minutes) → Gamma or log-linear.</li>
+    <li><strong>Quantify uncertainty</strong> (bootstrap) and set a minimum sample size.</li>
+    <li><strong>Decompose the gap</strong> by something actionable, then write recommendations with limitations.</li>
+  </ol>
+  <div class="two">
+    <div class="card"><h4>Example: ER wait times</h4><p>Unit = hospital or shift. Outcome = minutes to provider. Adjust for acuity (ESI level), arrival hour, day of week. Decompose by arrival hour and boarding status.</p></div>
+    <div class="card"><h4>Example: 30-day readmissions</h4><p>Unit = hospital or discharging service. Outcome = readmitted yes/no → logistic regression. Adjust for diagnosis, comorbidities, age. Decompose by discharge destination and follow-up visit.</p></div>
+  </div>
+</section>
+
+<!-- 17 ----------------------------------------------------------------- -->
+<section id="glossary">
+  <h2><span class="num">17</span>Glossary</h2>
+  <dl class="gloss">
+    <dt>LOS (length of stay)</dt><dd>Days from admission to discharge (SPARCS counts discharge date − admission date + 1).</dd>
+    <dt>APR-DRG</dt><dd>All Patient Refined Diagnosis Related Group: a classification that groups stays with similar diagnoses and resource use. 194 = heart failure.</dd>
+    <dt>SOI / ROM</dt><dd>APR Severity of Illness and Risk of Mortality, each scored 1 (minor) to 4 (extreme).</dd>
+    <dt>Case mix</dt><dd>How sick, old, or complex a hospital's patients are overall.</dd>
+    <dt>Risk adjustment</dt><dd>Accounting for case mix so units can be compared fairly.</dd>
+    <dt>Indirect standardization</dt><dd>Comparing each unit's observed outcome to what a reference population would produce for the same patients (O/E).</dd>
+    <dt>O/E ratio</dt><dd>Observed ÷ expected. Above 1 = worse/longer than expected.</dd>
+    <dt>GLM</dt><dd>Generalized linear model: the family that includes linear, logistic, Poisson and Gamma regression.</dd>
+    <dt>Rate ratio</dt><dd>exp(Poisson coefficient): how much a factor multiplies the expected count.</dd>
+    <dt>Overdispersion</dt><dd>When data vary more than the model assumes (here 4.4×), which makes standard confidence intervals too narrow.</dd>
+    <dt>Bootstrap</dt><dd>Resampling the data with replacement many times to estimate uncertainty without distribution assumptions.</dd>
+    <dt>Cross-validation</dt><dd>Testing a model on data it wasn't trained on, by rotating held-out folds.</dd>
+    <dt>Funnel plot</dt><dd>Outcome vs volume with control limits that narrow as volume grows; used to spot real outliers.</dd>
+    <dt>SNF</dt><dd>Skilled nursing facility (nursing home providing post-acute care).</dd>
+    <dt>Post-acute care</dt><dd>Care after a hospital stay: nursing homes, rehab, home health, hospice.</dd>
+    <dt>Cost-to-charge ratio</dt><dd>Hospital-specific multiplier that converts list-price charges into estimated cost.</dd>
+  </dl>
+</section>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Large / regenerable data
+data/raw/
+data/*.db
+# Python & OS
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.venv/

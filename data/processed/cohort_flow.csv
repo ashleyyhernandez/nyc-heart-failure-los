@@ -1,0 +1,8 @@
+step,n_removed,n_remaining
+"0a All SPARCS 2024 inpatient discharges",,2196737
+"0b Heart failure stays (APR-DRG 194), statewide",,60015
+"1 Hospital outside NYC (or location redacted)",34955,25060
+"2 Rehab / palliative specialty facility",197,24863
+"3 Pediatric patient",20,24843
+"4 Died, transferred to another acute hospital, or left AMA",2865,21978
+"5 Stay of 120+ days (exact length unknown)",8,21970

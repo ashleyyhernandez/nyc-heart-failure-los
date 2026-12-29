@@ -1,0 +1,42 @@
+{
+  "n_stays": 21970,
+  "n_hospitals": 48,
+  "n_rated_hospitals": 47,
+  "city_mean_los": 6.47,
+  "city_median_los": 5.0,
+  "city_mean_cost": 30463,
+  "flag_counts": {
+    "Shorter than expected": 20,
+    "Longer than expected": 14,
+    "As expected": 13,
+    "Too few stays to rate": 1
+  },
+  "oe_range": [
+    0.641,
+    1.58
+  ],
+  "excess_bed_days_longer_group": 9879,
+  "excess_cost_longer_group": 40868993,
+  "longer_group_share_of_excess_from_snf_rehab": 0.599,
+  "longer_group_share_of_stays_to_snf_rehab": 0.143,
+  "city_oe_by_destination": {
+    "Nursing home / rehab": 1.43,
+    "Hospice": 1.148,
+    "Other": 0.999,
+    "Home with home health": 0.992,
+    "Home (self-care)": 0.845
+  },
+  "corr_oe_vs_pct_snf": 0.114,
+  "corr_raw_los_vs_pct_severe": -0.005,
+  "median_abs_rank_change": 5.0,
+  "max_abs_rank_change": 15.0,
+  "charge_to_cost_range": [
+    0.56,
+    6.52
+  ],
+  "corr_los_oe_vs_cost_oe": 0.264,
+  "cv_mae_model": 3.497,
+  "cv_mae_mean_only": 3.88,
+  "cv_r2": 0.146,
+  "pearson_dispersion": 4.405
+}
