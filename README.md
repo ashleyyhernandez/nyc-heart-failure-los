@@ -39,8 +39,6 @@ CSV (939 MB, 2.2M rows)
 4. **Explanation.** Extra days are broken down by discharge destination to find the actionable driver.
 5. **Validation.** 5-fold cross-validated MAE is 3.50 days vs 3.88 for a no-model baseline. A funnel plot confirms the variation exceeds chance.
 
-**Want every decision explained?** Open the **[process guide](docs/process_guide.html)**. It covers every column kept or dropped, each cleaning rule, the model, and why each chart was chosen.
-
 ## Cohort
 
 | Step | Removed | Remaining |
@@ -76,7 +74,7 @@ The raw CSV (939 MB) and the SQLite database aren't committed because they're to
 
 ## Limitations
 
-Billing data only (no labs, ejection fraction or frailty). Unmeasured social needs may inflate O/E at safety-net hospitals. Including payer in the model is a judgment call. Costs are estimated from 2021 cost-to-charge ratios. One year of data, readmissions can't be linked, and findings are associations rather than proven causes. See the [process guide](docs/process_guide.html#limits) for more.
+Billing data only (no labs, ejection fraction or frailty). Unmeasured social needs may inflate O/E at safety-net hospitals. Including payer in the model is a judgment call. Costs are estimated from 2021 cost-to-charge ratios. One year of data, readmissions can't be linked, and findings are associations rather than proven causes.
 
 ## Data
 
