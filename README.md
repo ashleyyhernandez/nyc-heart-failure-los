@@ -59,7 +59,7 @@ CSV (939 MB, 2.2M rows)
 
 ## Dashboard
 
-Tableau Public: *link coming soon*. Build steps are in [docs/tableau_build_guide.md](docs/tableau_build_guide.md).
+Tableau Public: *link coming soon*.
 
 ## Reproduce it
 
